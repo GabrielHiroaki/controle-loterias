@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel da Sorte — Controle Lotofácil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #241748;
+    --ink-2: #341f68;
+    --paper: #FBF7EF;
+    --paper-2: #F3ECDD;
+    --grape: #6E3FA3;
+    --grape-dark: #4F2C7A;
+    --gold: #E3AC42;
+    --gold-dark: #B9832A;
+    --leaf: #2F9E68;
+    --coral: #D9534F;
+    --line: rgba(36,23,72,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--ink);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(232,179,77,0.10), transparent 45%),
+      radial-gradient(circle at 85% 10%, rgba(110,63,163,0.35), transparent 50%);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height:100vh;
+    padding: 0 0 80px 0;
+  }
+  a{color:inherit;}
+
+  /* ---------- Header ---------- */
+  header.hero{
+    padding: 56px 24px 40px;
+    max-width: 1080px;
+    margin: 0 auto;
+    color: var(--paper);
+  }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    font-size: 12px;
+    color: var(--gold);
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);}
+  h1.headline{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(34px, 5vw, 54px);
+    line-height: 1.05;
+    margin: 0 0 14px;
+    max-width: 780px;
+  }
+  h1.headline em{
+    font-style: italic;
+    color: var(--gold);
+  }
+  .sub{
+    font-size: 16px;
+    color: rgba(251,247,239,0.72);
+    max-width: 560px;
+    line-height: 1.55;
+  }
+
+  /* ---------- Layout ---------- */
+  main{
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 860px){
+    main{grid-template-columns: 1fr;}
+  }
+  section.card{
+    background: var(--paper);
+    border-radius: 18px;
+    padding: 28px;
+    box-shadow: 0 24px 60px -24px rgba(0,0,0,0.55);
+  }
+  section.card h2{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: 22px;
+    margin: 0 0 4px;
+    color: var(--ink);
+  }
+  section.card .card-sub{
+    font-size: 13px;
+    color: rgba(36,23,72,0.55);
+    margin-bottom: 20px;
+  }
+  .full{grid-column: 1 / -1;}
+
+  /* ---------- Ticket (signature element) ---------- */
+  .ticket{
+    position: relative;
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 0;
+  }
+  .ticket-body{
+    border: 1.5px dashed rgba(36,23,72,0.28);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+  }
+  .ticket-body::before, .ticket-body::after{
+    content:"";
+    position:absolute;
+    width:18px;height:18px;
+    background: var(--ink);
+    border-radius:50%;
+    top:50%;
+    transform: translateY(-50%);
+  }
+  .ticket-body::before{ left:-9px; }
+  .ticket-body::after{ right:-9px; }
+  .ticket-label{
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--grape-dark);
+    margin-bottom: 12px;
+  }
+
+  /* ---------- Number grid ---------- */
+  .grid25{
+    display:grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 6px 0 16px;
+  }
+  .num{
+    aspect-ratio: 1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    user-select: none;
+    transition: transform .12s ease, background .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .num:hover{ transform: translateY(-2px); }
+  .num.selected{
+    background: var(--grape);
+    border-color: var(--grape);
+    color: #fff;
+  }
+  .num.hit{
+    background: var(--leaf);
+    border-color: var(--leaf);
+    color:#fff;
+  }
+  .num.disabled{
+    cursor: default;
+    opacity: 0.55;
+  }
+  .num.locked{ cursor: default; }
+
+  .count-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:'Space Mono', monospace;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--grape-dark);
+    margin-bottom: 14px;
+  }
+  .count-pill b{color: var(--ink);}
+
+  /* ---------- Buttons ---------- */
+  button{
+    font-family:'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
+    cursor: pointer;
+    transition: opacity .15s ease, transform .1s ease;
+  }
+  button:active{ transform: scale(0.98); }
+  button.primary{ background: var(--grape); color: #fff; }
+  button.primary:hover{ opacity: 0.9; }
+  button.ghost{ background: transparent; color: var(--grape-dark); border: 1.5px solid var(--line); }
+  button.gold{ background: var(--gold); color: var(--ink); }
+  button:disabled{ opacity: 0.4; cursor: not-allowed; }
+  .row{ display:flex; gap: 10px; flex-wrap: wrap; align-items:center; }
+
+  input[type="date"]{
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+  }
+
+  .sunday-warn{
+    font-size: 12.5px;
+    color: var(--coral);
+    margin-top: 8px;
+    display:none;
+  }
+
+  .result-banner{
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    font-family:'Fraunces', serif;
+    font-size: 17px;
+    display: none;
+  }
+  .result-banner.show{ display:block; }
+  .result-banner.win{ background: rgba(47,158,104,0.14); color: #1F6B47; }
+  .result-banner.lose{ background: rgba(217,83,79,0.10); color: #A6413D; }
+
+  /* ---------- Monthly summary ---------- */
+  .month-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+  }
+  .month-card{
+    background: var(--paper-2);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .month-card .m-name{
+    font-family:'Space Mono', monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--grape-dark);
+    margin-bottom: 8px;
+  }
+  .month-card .m-cost{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: 26px;
+    color: var(--ink);
+  }
+  .month-card .m-detail{
+    font-size: 12.5px;
+    color: rgba(36,23,72,0.6);
+    margin-top: 4px;
+  }
+
+  /* ---------- History table ---------- */
+  table{ width:100%; border-collapse: collapse; font-size: 13.5px; }
+  th{
+    text-align:left;
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(36,23,72,0.5);
+    padding: 8px 10px;
+    border-bottom: 1.5px solid var(--line);
+  }
+  td{
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .dezenas-cell{ font-family:'Space Mono', monospace; font-size: 12px; color: rgba(36,23,72,0.75); }
+  .hits-badge{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width: 30px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-family:'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+  .hits-badge.prize{ background: var(--gold); color: var(--ink); }
+  .del-btn{
+    background: transparent;
+    border: none;
+    color: var(--coral);
+    font-size: 12px;
+    cursor:pointer;
+    padding: 4px 6px;
+  }
+  .empty-state{
+    text-align:center;
+    padding: 30px 10px;
+    color: rgba(36,23,72,0.45);
+    font-size: 13.5px;
+  }
+
+  /* ---------- Frequência ---------- */
+  .freq-layout{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 760px){
+    .freq-layout{ grid-template-columns: 1fr; }
+  }
+  .freq-cell{
+    aspect-ratio: 1;
+    display:flex;
+    flex-direction: column;
+    align-items:center;
+    justify-content:center;
+    border-radius: 10px;
+    font-family:'Space Mono', monospace;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    gap: 2px;
+  }
+  .freq-cell .fnum{ font-weight: 700; font-size: 15px; }
+  .freq-cell .fcount{ font-size: 10px; opacity: 0.75; }
+  .freq-legend{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: rgba(36,23,72,0.55);
+    margin-top: 4px;
+    font-family:'Space Mono', monospace;
+  }
+  .freq-legend .swatch{ width:14px; height:14px; border-radius:4px; display:inline-block; }
+
+  .freq-rank{ list-style:none; margin:0; padding:0; }
+  .freq-rank li{
+    display:grid;
+    grid-template-columns: 26px 28px 1fr 40px;
+    align-items:center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .freq-rank li:last-child{ border-bottom:none; }
+  .freq-rank .pos{
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    color: rgba(36,23,72,0.4);
+  }
+  .freq-rank .fn{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+  .freq-rank .bar-track{
+    height: 8px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    overflow:hidden;
+  }
+  .freq-rank .bar-fill{
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--grape), var(--gold));
+  }
+  .freq-rank .fc{
+    text-align:right;
+    font-family:'Space Mono', monospace;
+    font-size: 12px;
+    color: rgba(36,23,72,0.6);
+  }
+  .suggested-row{
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1.5px dashed var(--line);
+  }
+  .suggested-label{
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--grape-dark);
+    margin-bottom: 10px;
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--gold);
+    color: var(--ink);
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: 13px;
+    margin: 0 6px 6px 0;
+  }
+
+  .status-line{
+    font-family:'Space Mono', monospace;
+    font-size: 11.5px;
+    color: rgba(251,247,239,0.5);
+    text-align: center;
+    margin-top: 40px;
+  }
+  .status-line.err{ color: var(--coral); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="eyebrow"><span class="dot"></span> LOTOFÁCIL · APOSTA ÚNICA DIÁRIA</div>
+  <h1 class="headline">Sua aposta, <em>seu controle.</em></h1>
+  <p class="sub">Um único jogo de 15 dezenas, apostado todo dia menos domingo. Cada resultado que você lança aqui é comparado com sua aposta na hora — e o gasto do mês soma sozinho.</p>
+</header>
+
+<main>
+
+  <!-- MINHA APOSTA -->
+  <section class="card">
+    <h2>Minha aposta</h2>
+    <div class="card-sub">O jogo fixo de 15 dezenas usado em todos os sorteios. Altere quando quiser.</div>
+
+    <div class="ticket">
+      <div class="ticket-body">
+        <div class="ticket-label">Bilhete · Lotofácil · Jogo simples</div>
+        <div class="count-pill" id="apostaCountPill"><b>0</b>/15 dezenas marcadas</div>
+        <div class="grid25" id="apostaGrid"></div>
+        <div class="row">
+          <button class="ghost" id="editApostaBtn">Alterar aposta</button>
+          <button class="primary" id="saveApostaBtn" style="display:none;">Salvar aposta</button>
+          <button class="ghost" id="cancelApostaBtn" style="display:none;">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LANÇAR RESULTADO -->
+  <section class="card">
+    <h2>Lançar resultado do dia</h2>
+    <div class="card-sub">Marque as 15 dezenas sorteadas para ver seus acertos na hora.</div>
+
+    <div class="row" style="margin-bottom:14px;">
+      <input type="date" id="resultDate">
+      <span id="sundayWarn" class="sunday-warn">Não há sorteio da Lotofácil aos domingos.</span>
+    </div>
+
+    <div class="count-pill" id="resultCountPill"><b>0</b>/15 dezenas marcadas</div>
+    <div class="grid25" id="resultGrid"></div>
+
+    <div class="row">
+      <button class="primary" id="saveResultBtn">Salvar resultado</button>
+      <button class="ghost" id="clearResultBtn">Limpar</button>
+    </div>
+
+    <div class="result-banner" id="resultBanner"></div>
+  </section>
+
+  <!-- RESUMO MENSAL -->
+  <section class="card full">
+    <h2>Resumo mensal</h2>
+    <div class="card-sub">Total de jogos e valor gasto por mês (R$ 3,50 por jogo simples de 15 dezenas).</div>
+    <div class="month-grid" id="monthGrid">
+      <div class="empty-state">Lance resultados para ver o resumo do mês.</div>
+    </div>
+  </section>
+
+  <!-- FREQUÊNCIA -->
+  <section class="card full">
+    <h2>Análise de frequência</h2>
+    <div class="card-sub">Quantas vezes cada dezena saiu em todos os resultados lançados até agora.</div>
+
+    <div class="freq-layout">
+      <div>
+        <div class="grid25" id="freqGrid"></div>
+        <div class="freq-legend">
+          <span class="swatch" style="background:#F3ECDD;"></span> saiu pouco
+          <span class="swatch" style="background:var(--grape);"></span> saiu bastante
+          <span class="swatch" style="background:var(--gold); margin-left:8px;"></span> top 5 mais sorteadas
+        </div>
+      </div>
+      <div>
+        <ol class="freq-rank" id="freqRank"></ol>
+      </div>
+    </div>
+
+    <div class="suggested-row" id="suggestedRow" style="display:none;">
+      <div class="suggested-label">As 15 dezenas que mais saíram</div>
+      <div id="suggestedChips"></div>
+    </div>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section class="card full">
+    <h2>Histórico de resultados</h2>
+    <div class="card-sub">Todos os dias lançados, comparados com a aposta usada naquele dia.</div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Resultado sorteado</th>
+            <th>Acertos</th>
+            <th>Valor</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="5"><div class="empty-state">Nenhum resultado lançado ainda.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div class="status-line" id="statusLine">conectando ao firebase…</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, doc, setDoc, getDoc, deleteDoc,
+  collection, onSnapshot, query, orderBy
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDO4uQZoIZG5BoAxcWMNWdUjFODBZfjdl0",
+  authDomain: "controle-loterias.firebaseapp.com",
+  projectId: "controle-loterias",
+  storageBucket: "controle-loterias.firebasestorage.app",
+  messagingSenderId: "714702789287",
+  appId: "1:714702789287:web:90aa89e8bc2906d7e61982",
+  measurementId: "G-JCNPEHJJH6"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const PRICE = 3.5;
+const APOSTA_REF = doc(db, "config", "aposta");
+const RESULTADOS_COL = collection(db, "resultados");
+
+const statusLine = document.getElementById("statusLine");
+function setStatus(msg, isErr){
+  statusLine.textContent = msg;
+  statusLine.classList.toggle("err", !!isErr);
+}
+
+/* ---------------- State ---------------- */
+let apostaSalva = [];        // números salvos no firestore
+let apostaEditBuffer = [];   // números em edição
+let editingAposta = false;
+
+let resultBuffer = [];       // seleção atual do grid de resultado
+let resultados = {};         // { "2026-08-13": {numbers:[...], apostaUsada:[...], date} }
+
+/* ---------------- Helpers ---------------- */
+function todayLocalISO(){
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - off*60000);
+  return local.toISOString().slice(0,10);
+}
+function fmtDateBR(iso){
+  const [y,m,d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+function monthLabel(iso){
+  const [y,m] = iso.split("-");
+  const names = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  return `${names[parseInt(m,10)-1]} ${y}`;
+}
+function isSunday(iso){
+  const [y,m,d] = iso.split("-").map(Number);
+  return new Date(y, m-1, d).getDay() === 0;
+}
+function money(v){
+  return v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+}
+
+/* ---------------- Grid builder ---------------- */
+function buildGrid(container, opts){
+  // opts: {selected:Set, onToggle, max, hitsSet (optional), locked (bool)}
+  container.innerHTML = "";
+  for(let n=1; n<=25; n++){
+    const el = document.createElement("div");
+    el.className = "num";
+    el.textContent = n;
+    if(opts.selected.has(n)) el.classList.add("selected");
+    if(opts.hitsSet && opts.hitsSet.has(n) && opts.selected.has(n)) el.classList.add("hit");
+    if(opts.locked) el.classList.add("locked");
+    else{
+      el.addEventListener("click", () => {
+        if(opts.selected.has(n)){
+          opts.selected.delete(n);
+        } else {
+          if(opts.selected.size >= opts.max) return;
+          opts.selected.add(n);
+        }
+        opts.onToggle();
+      });
+    }
+    container.appendChild(el);
+  }
+}
+
+/* ---------------- APOSTA ---------------- */
+const apostaGridEl = document.getElementById("apostaGrid");
+const apostaCountPill = document.getElementById("apostaCountPill");
+const editApostaBtn = document.getElementById("editApostaBtn");
+const saveApostaBtn = document.getElementById("saveApostaBtn");
+const cancelApostaBtn = document.getElementById("cancelApostaBtn");
+
+function renderApostaGrid(){
+  const selectedSet = new Set(editingAposta ? apostaEditBuffer : apostaSalva);
+  buildGrid(apostaGridEl, {
+    selected: selectedSet,
+    max: 15,
+    locked: !editingAposta,
+    onToggle: () => {
+      apostaEditBuffer = Array.from(selectedSet);
+      renderApostaGrid();
+    }
+  });
+  const count = selectedSet.size;
+  apostaCountPill.innerHTML = `<b>${count}</b>/15 dezenas marcadas`;
+}
+
+editApostaBtn.addEventListener("click", () => {
+  editingAposta = true;
+  apostaEditBuffer = Array.from(apostaSalva);
+  editApostaBtn.style.display = "none";
+  saveApostaBtn.style.display = "inline-block";
+  cancelApostaBtn.style.display = "inline-block";
+  renderApostaGrid();
+});
+
+cancelApostaBtn.addEventListener("click", () => {
+  editingAposta = false;
+  editApostaBtn.style.display = "inline-block";
+  saveApostaBtn.style.display = "none";
+  cancelApostaBtn.style.display = "none";
+  renderApostaGrid();
+});
+
+saveApostaBtn.addEventListener("click", async () => {
+  if(apostaEditBuffer.length !== 15){
+    alert("Selecione exatamente 15 dezenas para salvar a aposta.");
+    return;
+  }
+  try{
+    saveApostaBtn.disabled = true;
+    const numbers = apostaEditBuffer.slice().sort((a,b)=>a-b);
+    await setDoc(APOSTA_REF, { numbers, updatedAt: new Date().toISOString() });
+    apostaSalva = numbers;
+    editingAposta = false;
+    editApostaBtn.style.display = "inline-block";
+    saveApostaBtn.style.display = "none";
+    cancelApostaBtn.style.display = "none";
+    renderApostaGrid();
+    renderHistory(); // hits recalculated for future entries only
+  }catch(e){
+    console.error(e);
+    setStatus("Erro ao salvar aposta: " + e.message, true);
+  }finally{
+    saveApostaBtn.disabled = false;
+  }
+});
+
+/* ---------------- RESULTADO DO DIA ---------------- */
+const resultGridEl = document.getElementById("resultGrid");
+const resultCountPill = document.getElementById("resultCountPill");
+const resultDateInput = document.getElementById("resultDate");
+const sundayWarn = document.getElementById("sundayWarn");
+const saveResultBtn = document.getElementById("saveResultBtn");
+const clearResultBtn = document.getElementById("clearResultBtn");
+const resultBanner = document.getElementById("resultBanner");
+
+resultDateInput.value = todayLocalISO();
+
+function checkSunday(){
+  sundayWarn.style.display = isSunday(resultDateInput.value) ? "inline" : "none";
+}
+resultDateInput.addEventListener("change", () => {
+  checkSunday();
+  loadExistingResultIntoBuffer();
+});
+checkSunday();
+
+function loadExistingResultIntoBuffer(){
+  const iso = resultDateInput.value;
+  const existing = resultados[iso];
+  resultBuffer = existing ? existing.numbers.slice() : [];
+  renderResultGrid();
+  updateResultBanner();
+}
+
+function renderResultGrid(){
+  const selectedSet = new Set(resultBuffer);
+  buildGrid(resultGridEl, {
+    selected: selectedSet,
+    max: 15,
+    locked: false,
+    onToggle: () => {
+      resultBuffer = Array.from(selectedSet);
+      renderResultGrid();
+      updateResultBanner();
+    }
+  });
+  resultCountPill.innerHTML = `<b>${selectedSet.size}</b>/15 dezenas marcadas`;
+}
+
+function updateResultBanner(){
+  if(resultBuffer.length !== 15 || apostaSalva.length !== 15){
+    resultBanner.classList.remove("show","win","lose");
+    return;
+  }
+  const hits = resultBuffer.filter(n => apostaSalva.includes(n)).length;
+  resultBanner.classList.add("show");
+  resultBanner.classList.toggle("win", hits >= 11);
+  resultBanner.classList.toggle("lose", hits < 11);
+  resultBanner.textContent = hits >= 11
+    ? `${hits} acertos — dá prêmio! 🎉`
+    : `${hits} acertos`;
+}
+
+clearResultBtn.addEventListener("click", () => {
+  resultBuffer = [];
+  renderResultGrid();
+  updateResultBanner();
+});
+
+saveResultBtn.addEventListener("click", async () => {
+  const iso = resultDateInput.value;
+  if(!iso){ alert("Escolha uma data."); return; }
+  if(resultBuffer.length !== 15){
+    alert("Marque exatamente 15 dezenas sorteadas.");
+    return;
+  }
+  if(apostaSalva.length !== 15){
+    alert("Cadastre sua aposta de 15 dezenas antes de lançar um resultado.");
+    return;
+  }
+  try{
+    saveResultBtn.disabled = true;
+    const numbers = resultBuffer.slice().sort((a,b)=>a-b);
+    await setDoc(doc(db, "resultados", iso), {
+      date: iso,
+      numbers,
+      apostaUsada: apostaSalva.slice(),
+      price: PRICE,
+      savedAt: new Date().toISOString()
+    });
+  }catch(e){
+    console.error(e);
+    setStatus("Erro ao salvar resultado: " + e.message, true);
+  }finally{
+    saveResultBtn.disabled = false;
+  }
+});
+
+/* ---------------- MONTHLY SUMMARY + HISTORY ---------------- */
+const monthGrid = document.getElementById("monthGrid");
+const historyBody = document.getElementById("historyBody");
+
+function renderMonthly(){
+  const byMonth = {};
+  Object.values(resultados).forEach(r => {
+    const key = r.date.slice(0,7);
+    if(!byMonth[key]) byMonth[key] = { count: 0, hitsSum: 0, best: 0 };
+    byMonth[key].count += 1;
+    const hits = r.numbers.filter(n => r.apostaUsada.includes(n)).length;
+    byMonth[key].hitsSum += hits;
+    byMonth[key].best = Math.max(byMonth[key].best, hits);
+  });
+
+  const keys = Object.keys(byMonth).sort().reverse();
+  if(keys.length === 0){
+    monthGrid.innerHTML = `<div class="empty-state">Lance resultados para ver o resumo do mês.</div>`;
+    return;
+  }
+
+  monthGrid.innerHTML = keys.map(key => {
+    const m = byMonth[key];
+    const total = m.count * PRICE;
+    const avg = (m.hitsSum / m.count).toFixed(1);
+    return `
+      <div class="month-card">
+        <div class="m-name">${monthLabel(key + "-01")}</div>
+        <div class="m-cost">${money(total)}</div>
+        <div class="m-detail">${m.count} jogo${m.count>1?'s':''} · média ${avg} acertos · melhor ${m.best}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderHistory(){
+  const keys = Object.keys(resultados).sort().reverse();
+  if(keys.length === 0){
+    historyBody.innerHTML = `<tr><td colspan="5"><div class="empty-state">Nenhum resultado lançado ainda.</div></td></tr>`;
+    return;
+  }
+
+  historyBody.innerHTML = keys.map(iso => {
+    const r = resultados[iso];
+    const hits = r.numbers.filter(n => r.apostaUsada.includes(n)).length;
+    const prize = hits >= 11;
+    return `
+      <tr>
+        <td>${fmtDateBR(iso)}</td>
+        <td class="dezenas-cell">${r.numbers.join(" · ")}</td>
+        <td><span class="hits-badge ${prize ? 'prize' : ''}">${hits}</span></td>
+        <td>${money(r.price ?? PRICE)}</td>
+        <td><button class="del-btn" data-date="${iso}">remover</button></td>
+      </tr>
+    `;
+  }).join("");
+
+  historyBody.querySelectorAll(".del-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const iso = btn.getAttribute("data-date");
+      if(!confirm(`Remover o resultado de ${fmtDateBR(iso)}?`)) return;
+      try{
+        await deleteDoc(doc(db, "resultados", iso));
+      }catch(e){
+        console.error(e);
+        setStatus("Erro ao remover: " + e.message, true);
+      }
+    });
+  });
+}
+
+/* ---------------- FREQUÊNCIA ---------------- */
+const freqGridEl = document.getElementById("freqGrid");
+const freqRankEl = document.getElementById("freqRank");
+const suggestedRow = document.getElementById("suggestedRow");
+const suggestedChips = document.getElementById("suggestedChips");
+
+function renderFrequency(){
+  const rows = Object.values(resultados);
+  const counts = {};
+  for(let n=1; n<=25; n++) counts[n] = 0;
+  rows.forEach(r => (r.numbers || []).forEach(n => { counts[n] = (counts[n]||0) + 1; }));
+
+  const totalSorteios = rows.length;
+  const maxCount = Math.max(1, ...Object.values(counts));
+
+  const ranked = Object.entries(counts)
+    .map(([n,c]) => ({ n: Number(n), c }))
+    .sort((a,b) => b.c - a.c || a.n - b.n);
+
+  const top5 = new Set(ranked.slice(0,5).map(x => x.n));
+
+  // Heatmap grid (ordered 1..25 like the ticket)
+  freqGridEl.innerHTML = "";
+  for(let n=1; n<=25; n++){
+    const c = counts[n];
+    const intensity = totalSorteios === 0 ? 0 : c / maxCount;
+    const el = document.createElement("div");
+    el.className = "freq-cell";
+    if(top5.has(n) && totalSorteios > 0){
+      el.style.background = "var(--gold)";
+      el.style.borderColor = "var(--gold-dark)";
+      el.style.color = "var(--ink)";
+    } else {
+      // blend paper-2 -> grape based on intensity
+      el.style.background = intensity === 0
+        ? "#fff"
+        : `color-mix(in srgb, var(--grape) ${Math.round(intensity*85)}%, #fff)`;
+      el.style.color = intensity > 0.45 ? "#fff" : "var(--ink)";
+    }
+    el.innerHTML = `<span class="fnum">${n}</span><span class="fcount">${c}x</span>`;
+    freqGridEl.appendChild(el);
+  }
+
+  // Ranked list (top 15)
+  if(totalSorteios === 0){
+    freqRankEl.innerHTML = `<div class="empty-state">Lance resultados para começar a análise.</div>`;
+  } else {
+    freqRankEl.innerHTML = ranked.slice(0,15).map((item, idx) => `
+      <li>
+        <span class="pos">${idx+1}º</span>
+        <span class="fn">${item.n}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${(item.c/maxCount*100).toFixed(0)}%"></span></span>
+        <span class="fc">${item.c}x</span>
+      </li>
+    `).join("");
+  }
+
+  // Suggested combo: top 15 most frequent numbers
+  if(totalSorteios > 0){
+    const top15 = ranked.slice(0,15).map(x => x.n).sort((a,b)=>a-b);
+    suggestedRow.style.display = "block";
+    suggestedChips.innerHTML = top15.map(n => `<span class="chip">${n}</span>`).join("");
+  } else {
+    suggestedRow.style.display = "none";
+  }
+}
+
+/* ---------------- Firestore listeners ---------------- */
+onSnapshot(APOSTA_REF, (snap) => {
+  if(snap.exists()){
+    apostaSalva = snap.data().numbers || [];
+  } else {
+    apostaSalva = [];
+  }
+  if(!editingAposta) renderApostaGrid();
+  updateResultBanner();
+  renderHistory();
+  renderMonthly();
+  setStatus("sincronizado com o firebase");
+}, (err) => {
+  console.error(err);
+  setStatus("Sem acesso ao Firestore — confira as regras de segurança do projeto \"controle-loterias\".", true);
+});
+
+onSnapshot(query(RESULTADOS_COL, orderBy("date", "desc")), (snap) => {
+  resultados = {};
+  snap.forEach(d => { resultados[d.id] = d.data(); });
+  renderHistory();
+  renderMonthly();
+  renderFrequency();
+  loadExistingResultIntoBuffer();
+}, (err) => {
+  console.error(err);
+  setStatus("Sem acesso ao Firestore — confira as regras de segurança do projeto \"controle-loterias\".", true);
+});
+
+/* ---------------- Initial render ---------------- */
+renderApostaGrid();
+renderResultGrid();
+renderFrequency();
+loadExistingResultIntoBuffer();
+</script>
+
+</body>
+</html>
