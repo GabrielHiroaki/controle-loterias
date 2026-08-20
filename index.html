@@ -426,6 +426,66 @@
     margin: 0 6px 6px 0;
   }
 
+  select{
+    font-family: 'Space Mono', monospace;
+    font-size: 13.5px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+  }
+  input[type="number"]{
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    width: 70px;
+  }
+  .field-label{
+    font-family:'Space Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(36,23,72,0.5);
+    display:block;
+    margin-bottom: 6px;
+  }
+  .gen-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 14px;
+  }
+  .gen-card{
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .gen-chip{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--paper-2);
+    color: var(--ink);
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size: 12.5px;
+    margin: 0 5px 5px 0;
+  }
+  .gen-cost{
+    font-family:'Space Mono', monospace;
+    font-size: 12.5px;
+    color: rgba(36,23,72,0.6);
+    margin-top: 14px;
+  }
+
   .status-line{
     font-family:'Space Mono', monospace;
     font-size: 11.5px;
@@ -518,6 +578,31 @@
       <div class="suggested-label">As 15 dezenas que mais saíram</div>
       <div id="suggestedChips"></div>
     </div>
+  </section>
+
+  <!-- GERADOR DE JOGOS -->
+  <section class="card full">
+    <h2>Gerador de jogos</h2>
+    <div class="card-sub">Monta jogos de 15 dezenas com base no histórico de resultados que você foi lançando.</div>
+
+    <div class="row" style="margin-bottom:18px; align-items:flex-end;">
+      <div>
+        <span class="field-label">Estratégia</span>
+        <select id="genStrategy">
+          <option value="quentes">🔥 Números mais frequentes</option>
+          <option value="frios">❄️ Números atrasados</option>
+          <option value="equilibrado" selected>⚖️ Equilibrado</option>
+          <option value="aleatorio">🎲 Aleatório</option>
+        </select>
+      </div>
+      <div>
+        <span class="field-label">Quantidade</span>
+        <input type="number" id="genQty" min="1" max="10" value="5">
+      </div>
+      <button class="primary" id="generateBtn">Gerar jogos</button>
+    </div>
+
+    <div id="generatedGamesWrap"></div>
   </section>
 
   <!-- HISTÓRICO -->
@@ -860,7 +945,15 @@ function renderHistory(){
   });
 }
 
-/* ---------------- FREQUÊNCIA ---------------- */
+/* ---------------- FREQUÊNCIA (dados compartilhados) ---------------- */
+function getFrequencyCounts(){
+  const rows = Object.values(resultados);
+  const counts = {};
+  for(let n=1; n<=25; n++) counts[n] = 0;
+  rows.forEach(r => (r.numbers || []).forEach(n => { counts[n] = (counts[n]||0) + 1; }));
+  return counts;
+}
+
 const freqGridEl = document.getElementById("freqGrid");
 const freqRankEl = document.getElementById("freqRank");
 const suggestedRow = document.getElementById("suggestedRow");
@@ -868,9 +961,7 @@ const suggestedChips = document.getElementById("suggestedChips");
 
 function renderFrequency(){
   const rows = Object.values(resultados);
-  const counts = {};
-  for(let n=1; n<=25; n++) counts[n] = 0;
-  rows.forEach(r => (r.numbers || []).forEach(n => { counts[n] = (counts[n]||0) + 1; }));
+  const counts = getFrequencyCounts();
 
   const totalSorteios = rows.length;
   const maxCount = Math.max(1, ...Object.values(counts));
@@ -926,6 +1017,111 @@ function renderFrequency(){
     suggestedRow.style.display = "none";
   }
 }
+
+/* ---------------- GERADOR DE JOGOS ---------------- */
+const genStrategy = document.getElementById("genStrategy");
+const genQty = document.getElementById("genQty");
+const generateBtn = document.getElementById("generateBtn");
+const generatedGamesWrap = document.getElementById("generatedGamesWrap");
+
+function weightedPickNoReplace(weightsObj, k){
+  const pool = Object.keys(weightsObj).map(Number);
+  const w = { ...weightsObj };
+  const picked = [];
+  for(let i=0; i<k && pool.length>0; i++){
+    const total = pool.reduce((s,n) => s + w[n], 0);
+    let r = Math.random() * total;
+    let chosenIdx = pool.length - 1;
+    for(let j=0; j<pool.length; j++){
+      r -= w[pool[j]];
+      if(r <= 0){ chosenIdx = j; break; }
+    }
+    picked.push(pool[chosenIdx]);
+    pool.splice(chosenIdx, 1);
+  }
+  return picked.sort((a,b) => a-b);
+}
+
+function buildWeights(strategy){
+  const counts = getFrequencyCounts();
+  const max = Math.max(1, ...Object.values(counts));
+  const weights = {};
+  for(let n=1; n<=25; n++){
+    if(strategy === "quentes"){
+      weights[n] = counts[n] + 1;                 // favorece quem mais saiu
+    } else if(strategy === "frios"){
+      weights[n] = (max - counts[n]) + 1;          // favorece quem menos saiu / está atrasado
+    } else if(strategy === "equilibrado"){
+      weights[n] = Math.sqrt(counts[n] + 1);        // leve tendência, mais misturado
+    } else {
+      weights[n] = 1;                               // aleatório puro
+    }
+  }
+  return weights;
+}
+
+function generateOneGame(strategy){
+  const weights = buildWeights(strategy);
+  return weightedPickNoReplace(weights, 15);
+}
+
+function strategyLabel(s){
+  return {
+    quentes: "🔥 Mais frequentes",
+    frios: "❄️ Atrasadas",
+    equilibrado: "⚖️ Equilibrado",
+    aleatorio: "🎲 Aleatório"
+  }[s] || s;
+}
+
+function renderGeneratedGames(games, strategy){
+  if(games.length === 0){ generatedGamesWrap.innerHTML = ""; return; }
+
+  const totalSorteios = Object.keys(resultados).length;
+  const dataNote = totalSorteios === 0
+    ? `<div class="empty-state" style="padding:0 0 16px;">Ainda sem resultados lançados — estes jogos saíram no puro acaso. Lance alguns resultados pra deixar a geração mais afiada.</div>`
+    : "";
+
+  generatedGamesWrap.innerHTML = dataNote + `
+    <div class="gen-grid">
+      ${games.map((g, idx) => `
+        <div class="gen-card">
+          <div class="m-name">${strategyLabel(strategy)} · Jogo ${idx+1}</div>
+          <div style="margin:10px 0 4px;">${g.map(n => `<span class="gen-chip">${n}</span>`).join("")}</div>
+          <button class="ghost use-gen-btn" data-nums="${g.join(",")}" style="width:100%; margin-top:8px;">Usar esta aposta</button>
+        </div>
+      `).join("")}
+    </div>
+    <div class="gen-cost">Custo se jogar todos os ${games.length}: <b style="color:var(--ink)">${money(games.length * PRICE)}</b></div>
+  `;
+
+  generatedGamesWrap.querySelectorAll(".use-gen-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const nums = btn.getAttribute("data-nums").split(",").map(Number);
+      apostaEditBuffer = nums;
+      editingAposta = true;
+      editApostaBtn.style.display = "none";
+      saveApostaBtn.style.display = "inline-block";
+      cancelApostaBtn.style.display = "inline-block";
+      renderApostaGrid();
+      document.querySelector(".ticket").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+}
+
+generateBtn.addEventListener("click", () => {
+  const strategy = genStrategy.value;
+  const qty = Math.min(10, Math.max(1, parseInt(genQty.value, 10) || 1));
+  const games = [];
+  let attempts = 0;
+  while(games.length < qty && attempts < qty * 30){
+    attempts++;
+    const g = generateOneGame(strategy);
+    const key = g.join(",");
+    if(!games.some(x => x.join(",") === key)) games.push(g);
+  }
+  renderGeneratedGames(games, strategy);
+});
 
 /* ---------------- Firestore listeners ---------------- */
 onSnapshot(APOSTA_REF, (snap) => {
